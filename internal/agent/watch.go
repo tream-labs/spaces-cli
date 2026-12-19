@@ -105,7 +105,12 @@ func watch(roots []string, interval time.Duration, changes chan<- string, stop <
 			if more == 0 {
 				break
 			}
-			count += more
+		}
+		// Count the files that differ from before the burst, not the changes seen along the way:
+		// a file caught half-written is seen changing twice. If everything changed back, the
+		// first sighting is still reported, since the service may have read the files meanwhile.
+		if settled, files := diff(previous, current); files > 0 {
+			example, count = settled, files
 		}
 		previous = current
 		select {
