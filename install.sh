@@ -6,6 +6,7 @@
 # Settings (environment variables):
 #   SPACE_INSTALL_DIR   where to put the program (default: ~/.local/bin)
 #   SPACE_VERSION       a release tag such as v0.1.7 (default: the latest release)
+#   SPACE_DOWNLOAD_URL  fetch the release files from this folder URL instead of GitHub
 set -eu
 
 repo="tream-labs/spaces-cli"
@@ -31,7 +32,9 @@ asset="space_${os}_${arch}"
 
 command -v curl >/dev/null 2>&1 || fail "curl is needed to download space"
 
-if [ -n "$version" ]; then
+if [ -n "${SPACE_DOWNLOAD_URL:-}" ]; then
+	base="${SPACE_DOWNLOAD_URL%/}"
+elif [ -n "$version" ]; then
 	base="https://github.com/$repo/releases/download/$version"
 else
 	base="https://github.com/$repo/releases/latest/download"
