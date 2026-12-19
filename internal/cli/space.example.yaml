@@ -1,0 +1,47 @@
+# space.yaml: this project's dev environment on a Tream space.
+# Put it in the project's top folder, then run `space up` from anywhere inside it.
+
+# The name of your space in Tream Spaces. Its SSH host alias is space-<name>.
+# In a file shared by a team, delete this line: each person sets SPACE_NAME in their shell instead.
+space: main
+
+# Where the project lives on the space. Default: ~/code/<this folder's name>.
+# remote_dir: ~/code/shop
+
+# This folder is kept identical to remote_dir, in both directions, using Mutagen.
+# Leave out anything each machine should build for itself.
+sync:
+  ignore:
+    - node_modules
+    - .next
+    - build
+    - .gradle
+
+# Extra ports to make available on localhost. Each service's own port is added automatically.
+ports:
+  - 5432 # Postgres
+
+# `docker compose up -d --wait` is run in each of these folders. Docker is started if needed.
+docker:
+  - dir: backend
+    # profiles: [emails]
+    # build: true
+
+# Each service runs in its own tmux window on the space. Paths are relative to this folder.
+services:
+  - name: api
+    dir: backend
+    run: ./gradlew bootRun
+    port: 8080
+    # A change under any of these (relative to dir) restarts the service.
+    reload:
+      - src
+    # env:
+    #   SPRING_PROFILES_ACTIVE: local
+
+  - name: web
+    dir: frontend
+    # Runs before `run` when the service is started (not on reload restarts).
+    before: bun install
+    run: bun run dev
+    port: 3000

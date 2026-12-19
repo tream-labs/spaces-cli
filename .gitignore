@@ -1,0 +1,4 @@
+/dist/
+/space
+/internal/agentbin/bin/*.gz
+.DS_Store

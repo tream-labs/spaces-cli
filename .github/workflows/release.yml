@@ -1,0 +1,46 @@
+name: Release
+
+# Every push to main is tested, built for each platform and published as a release.
+# `space update` and install.sh always fetch the latest one.
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - "**.md"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    env:
+      VERSION: v0.1.${{ github.run_number }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - name: Formatting
+        run: test -z "$(gofmt -l .)" || { gofmt -l .; exit 1; }
+      - name: Build the embedded Linux build
+        run: make agent VERSION="$VERSION"
+      - name: Test
+        run: make test
+      - name: Build every platform
+        run: make dist VERSION="$VERSION"
+      - name: Check the build reports its version
+        run: test "$(./dist/space_linux_amd64 version)" = "$VERSION"
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$VERSION" dist/space_* dist/checksums.txt \
+            --target "$GITHUB_SHA" \
+            --title "$VERSION" \
+            --generate-notes \
+            --latest
